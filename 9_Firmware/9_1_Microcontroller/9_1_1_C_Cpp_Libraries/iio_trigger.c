@@ -62,6 +62,7 @@ int iio_hw_trig_init(struct iio_hw_trig **iio_trig,
 
 	trig_desc->iio_desc = init_param->iio_desc;
 	strncpy(trig_desc->name, init_param->name, TRIG_MAX_NAME_SIZE);
+	trig_desc->name[TRIG_MAX_NAME_SIZE - 1] = '\0';
 	trig_desc->irq_ctrl = init_param->irq_ctrl;
 	trig_desc->irq_id = init_param->irq_id;
 	trig_desc->irq_trig_lvl = init_param->irq_trig_lvl;
@@ -182,6 +183,7 @@ int iio_sw_trig_init(struct iio_sw_trig **iio_trig,
 
 	trig_desc->iio_desc = init_param->iio_desc;
 	strncpy(trig_desc->name, init_param->name, TRIG_MAX_NAME_SIZE);
+	trig_desc->name[TRIG_MAX_NAME_SIZE - 1] = '\0';
 
 	*iio_trig = trig_desc;
 

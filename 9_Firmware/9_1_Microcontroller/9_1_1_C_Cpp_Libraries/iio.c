@@ -256,19 +256,19 @@ static int iio_send(struct iiod_ctx *ctx, uint8_t *buf, uint32_t len)
 static inline void _print_ch_id(char *buff, struct iio_channel *ch)
 {
 	if (ch->modified) {
-		sprintf(buff, "%s_%s", iio_chan_type_string[ch->ch_type],
+		snprintf(buff, MAX_CHN_ID, "%s_%s", iio_chan_type_string[ch->ch_type],
 			iio_modifier_names[ch->channel2]);
 	} else {
 		if (ch->indexed) {
 			if (ch->diferential)
-				sprintf(buff, "%s%d-%s%d", iio_chan_type_string[ch->ch_type],
+				snprintf(buff, MAX_CHN_ID, "%s%d-%s%d", iio_chan_type_string[ch->ch_type],
 					(int)ch->channel, iio_chan_type_string[ch->ch_type],
 					(int)ch->channel2);
 			else
-				sprintf(buff, "%s%d", iio_chan_type_string[ch->ch_type],
+				snprintf(buff, MAX_CHN_ID, "%s%d", iio_chan_type_string[ch->ch_type],
 					(int)ch->channel);
 		} else {
-			sprintf(buff, "%s", iio_chan_type_string[ch->ch_type]);
+			snprintf(buff, MAX_CHN_ID, "%s", iio_chan_type_string[ch->ch_type]);
 		}
 	}
 }

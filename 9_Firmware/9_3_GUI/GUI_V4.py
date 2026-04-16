@@ -16,6 +16,7 @@ from scipy import signal
 from sklearn.cluster import DBSCAN
 from filterpy.kalman import KalmanFilter
 import crcmod
+import json
 import math
 import webbrowser
 import tempfile
@@ -256,7 +257,7 @@ class MapGenerator:
         # Generate targets script
         targets_script = ""
         if map_targets:
-            targets_json = str(map_targets).replace("'", '"')
+            targets_json = json.dumps(map_targets)
             targets_script = f"updateTargets({targets_json});"
         
         # Fill template
@@ -881,7 +882,7 @@ class RadarGUI:
         self.current_gps = GPSData(latitude=41.9028, longitude=12.4964, altitude=0, pitch=0.0, timestamp=0)
         self.corrected_elevations = []  # Store corrected elevation values
         self.map_file_path = None
-        self.google_maps_api_key = "YOUR_GOOGLE_MAPS_API_KEY"  # Replace with your API key
+        self.google_maps_api_key = os.environ.get("GOOGLE_MAPS_API_KEY", "")
         
         self.create_gui()
         self.start_background_threads()
@@ -1027,7 +1028,7 @@ class RadarGUI:
             ('PRF2 (Hz):', 'prf2', 2000),
             ('Max Distance (m):', 'max_distance', 50000),
             ('Map Size (m):', 'map_size', 50000),
-            ('Google Maps API Key:', 'google_maps_api_key', 'YOUR_GOOGLE_MAPS_API_KEY')
+            ('Google Maps API Key:', 'google_maps_api_key', os.environ.get('GOOGLE_MAPS_API_KEY', ''))
         ]
         
         self.settings_vars = {}
@@ -1313,6 +1314,13 @@ class RadarGUI:
             return
         
         try:
+            # Remove previous temp file to avoid leaking map data on disk
+            if self.map_file_path and os.path.exists(self.map_file_path):
+                try:
+                    os.unlink(self.map_file_path)
+                except OSError:
+                    pass
+
             # Create temporary HTML file
             with tempfile.NamedTemporaryFile(mode='w', suffix='.html', delete=False, encoding='utf-8') as f:
                 map_html = self.map_generator.generate_map(

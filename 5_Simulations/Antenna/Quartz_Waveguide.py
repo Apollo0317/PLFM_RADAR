@@ -168,7 +168,8 @@ if view_geom_in_AppCSXCAD:
     os.makedirs(Sim_Path, exist_ok=True)
     csx_xml = os.path.join(Sim_Path, 'quartz_slotted_wg.xml')
     CSX.Write2XML(csx_xml)
-    os.system(f'"{AppCSXCAD_BIN}" "{csx_xml}"')
+    import subprocess
+    subprocess.run([AppCSXCAD_BIN, csx_xml], check=False)
 
 # -------------------------
 # Run FDTD
