@@ -919,38 +919,41 @@ bool checkSystemHealthStatus(void) {
 // Get system status for GUI
 // Get system status for GUI with 8 temperature variables
 void getSystemStatusForGUI(char* status_buffer, size_t buffer_size) {
-    char temp_buffer[200];
-    char final_status[500] = "System Status: ";
+    char final_status[1024];
+    size_t of = 0;                         // running write offset
+    const size_t cap = sizeof(final_status);
+
+    // Helper macro: append via snprintf, advance offset, stop if full
+    #define STATUS_APPEND(fmt, ...) do { \
+        int _n = snprintf(final_status + of, cap - of, fmt, ##__VA_ARGS__); \
+        if (_n > 0) of += (size_t)_n < (cap - of) ? (size_t)_n : (cap - of); \
+    } while (0)
+
+    STATUS_APPEND("System Status: ");
 
     // Basic status
     if (system_emergency_state) {
-        strcat(final_status, "EMERGENCY_STOP|");
+        STATUS_APPEND("EMERGENCY_STOP|");
     } else {
-        strcat(final_status, "NORMAL|");
+        STATUS_APPEND("NORMAL|");
     }
 
     // Error information
-    snprintf(temp_buffer, sizeof(temp_buffer), "LastError:%d|ErrorCount:%lu|",
-             last_error, error_count);
-    strcat(final_status, temp_buffer);
+    STATUS_APPEND("LastError:%d|ErrorCount:%lu|", last_error, error_count);
 
     // Sensor status
-    snprintf(temp_buffer, sizeof(temp_buffer), "IMU:%.1f,%.1f,%.1f|GPS:%.6f,%.6f|ALT:%.1f|",
-             Pitch_Sensor, Roll_Sensor, Yaw_Sensor,
-             RADAR_Latitude, RADAR_Longitude, RADAR_Altitude);
-    strcat(final_status, temp_buffer);
+    STATUS_APPEND("IMU:%.1f,%.1f,%.1f|GPS:%.6f,%.6f|ALT:%.1f|",
+                  Pitch_Sensor, Roll_Sensor, Yaw_Sensor,
+                  RADAR_Latitude, RADAR_Longitude, RADAR_Altitude);
 
     // LO Status
     bool tx_locked, rx_locked;
     ADF4382A_CheckLockStatus(&lo_manager, &tx_locked, &rx_locked);
-    snprintf(temp_buffer, sizeof(temp_buffer), "LO_TX:%s|LO_RX:%s|",
-             tx_locked ? "LOCKED" : "UNLOCKED",
-             rx_locked ? "LOCKED" : "UNLOCKED");
-    strcat(final_status, temp_buffer);
+    STATUS_APPEND("LO_TX:%s|LO_RX:%s|",
+                  tx_locked ? "LOCKED" : "UNLOCKED",
+                  rx_locked ? "LOCKED" : "UNLOCKED");
 
     // Temperature readings (8 variables)
-    // You'll need to populate these temperature values from your sensors
-    // For now, I'll show how to format them - replace with actual temperature readings
     Temperature_1 = ADS7830_Measure_SingleEnded(&hadc3, 0);
     Temperature_2 = ADS7830_Measure_SingleEnded(&hadc3, 1);
     Temperature_3 = ADS7830_Measure_SingleEnded(&hadc3, 2);
@@ -960,12 +963,9 @@ void getSystemStatusForGUI(char* status_buffer, size_t buffer_size) {
     Temperature_7 = ADS7830_Measure_SingleEnded(&hadc3, 6);
     Temperature_8 = ADS7830_Measure_SingleEnded(&hadc3, 7);
 
-    // Format all 8 temperature variables
-    snprintf(temp_buffer, sizeof(temp_buffer),
-             "T1:%.1f|T2:%.1f|T3:%.1f|T4:%.1f|T5:%.1f|T6:%.1f|T7:%.1f|T8:%.1f|",
-             Temperature_1, Temperature_2, Temperature_3, Temperature_4,
-             Temperature_5, Temperature_6, Temperature_7, Temperature_8);
-    strcat(final_status, temp_buffer);
+    STATUS_APPEND("T1:%.1f|T2:%.1f|T3:%.1f|T4:%.1f|T5:%.1f|T6:%.1f|T7:%.1f|T8:%.1f|",
+                  Temperature_1, Temperature_2, Temperature_3, Temperature_4,
+                  Temperature_5, Temperature_6, Temperature_7, Temperature_8);
 
     // RF Power Amplifier status (if enabled)
     if (PowerAmplifier) {
@@ -975,15 +975,13 @@ void getSystemStatusForGUI(char* status_buffer, size_t buffer_size) {
         }
         avg_current /= 16.0f;
 
-        snprintf(temp_buffer, sizeof(temp_buffer), "PA_AvgCurrent:%.2f|PA_Enabled:%d|",
-                 avg_current, PowerAmplifier);
-        strcat(final_status, temp_buffer);
+        STATUS_APPEND("PA_AvgCurrent:%.2f|PA_Enabled:%d|", avg_current, PowerAmplifier);
     }
 
     // Radar operation status
-    snprintf(temp_buffer, sizeof(temp_buffer), "BeamPos:%d|Azimuth:%d|ChirpCount:%d|",
-             n, y, m);
-    strcat(final_status, temp_buffer);
+    STATUS_APPEND("BeamPos:%d|Azimuth:%d|ChirpCount:%d|", n, y, m);
+
+    #undef STATUS_APPEND
 
     // Copy to output buffer
     strncpy(status_buffer, final_status, buffer_size - 1);

@@ -194,6 +194,7 @@ static int32_t iiod_parse_rw_attr(const char *token, struct comand_desc *res,
 		if (!token)
 			return -EINVAL;
 		strncpy(res->channel, token, sizeof(res->channel));
+		res->channel[sizeof(res->channel) - 1] = '\0';
 		token = strtok_r(NULL, delim, ctx);
 	}
 
@@ -208,6 +209,7 @@ static int32_t iiod_parse_rw_attr(const char *token, struct comand_desc *res,
 		}
 
 		strncpy(res->attr, token, sizeof(res->attr));
+		res->attr[sizeof(res->attr) - 1] = '\0';
 		token = strtok_r(NULL, delim, ctx);
 		if (!token)
 			return -EINVAL;
@@ -215,9 +217,10 @@ static int32_t iiod_parse_rw_attr(const char *token, struct comand_desc *res,
 		return parse_num(token, &res->bytes_count, 10);
 	}
 
-	if (token)
+	if (token) {
 		strncpy(res->attr, token, sizeof(res->attr));
-	else
+		res->attr[sizeof(res->attr) - 1] = '\0';
+	} else
 		memset(res->attr, 0, sizeof(res->attr));
 
 	return 0;
@@ -248,6 +251,7 @@ int32_t iiod_parse_line(char *buf, struct comand_desc *res, char **ctx)
 	}
 
 	strncpy(res->device, token, sizeof(res->device));
+	res->device[sizeof(res->device) - 1] = '\0';
 	token = strtok_r(NULL, delim, ctx);
 	switch (res->cmd) {
 	case IIOD_CMD_CLOSE:
@@ -262,9 +266,10 @@ int32_t iiod_parse_line(char *buf, struct comand_desc *res, char **ctx)
 	case IIOD_CMD_WRITEBUF:
 		return parse_num(token, &res->bytes_count, 10);
 	case IIOD_CMD_SETTRIG:
-		if (token)
+		if (token) {
 			strncpy(res->trigger, token, sizeof(res->trigger));
-		else
+			res->trigger[sizeof(res->trigger) - 1] = '\0';
+		} else
 			memset(res->trigger, 0, sizeof(res->trigger));
 
 		return 0;
